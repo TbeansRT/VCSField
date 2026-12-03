@@ -62,14 +62,15 @@ $files = [ordered]@{
     "$sr/rfsr" = "$root/assets/bundles/rfsr"
     "$sr/FSR-LICENSE.txt" = "$root/LICENSES/AMD-FSR.txt"
     'rfoptao' = "$root/assets/bundles/rfoptao"
-    'RFOpt-Docs/INSTALL.md' = "$root/docs/INSTALL.md"
-    'RFOpt-Docs/RFOpt.cfg.example' = "$root/examples/RFOpt.cfg.example"
-    'RFOpt-Docs/THIRD_PARTY_NOTICES.md' = "$root/THIRD_PARTY_NOTICES.md"
-    'RFOpt-Docs/LICENSES/AMD-FSR.txt' = "$root/LICENSES/AMD-FSR.txt"
-    'RFOpt-Docs/LICENSES/Unity-Builtin-Shaders.txt' = "$root/LICENSES/Unity-Builtin-Shaders.txt"
+    'VCSField-Docs/INSTALL.md' = "$root/docs/INSTALL.md"
+    'VCSField-Docs/CONFIGURATION.md' = "$root/docs/CONFIGURATION.md"
+    'VCSField-Docs/RFOpt.cfg.example' = "$root/examples/RFOpt.cfg.example"
+    'VCSField-Docs/THIRD_PARTY_NOTICES.md' = "$root/THIRD_PARTY_NOTICES.md"
+    'VCSField-Docs/LICENSES/AMD-FSR.txt' = "$root/LICENSES/AMD-FSR.txt"
+    'VCSField-Docs/LICENSES/Unity-Builtin-Shaders.txt' = "$root/LICENSES/Unity-Builtin-Shaders.txt"
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$package = Join-Path $dist 'RFOpt-2.6.10-win-x64.zip'
+$package = Join-Path $dist 'VCSField-2.6.10-win-x64.zip'
 $tmp = Join-Path $dist ([Guid]::NewGuid().ToString('N') + '.tmp')
 try {
     $zip = [IO.Compression.ZipFile]::Open($tmp, 'Create')

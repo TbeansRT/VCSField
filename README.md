@@ -1,24 +1,34 @@
-# Ravenfield RFOpt
+# Vibe Coder‘s Screamer Field
 
-RFOpt 是 Ravenfield 的 Windows x64 插件合集。它在游戏的视频设置里提供室内外光照、抗锯齿、动态模糊和 FSR 1 调节，也调整了远处 AI 手持装备的渲染，以及第一人称武器转动后的归位速度。
+**VCSField** 是为 Windows 版 *Ravenfield* 做的六件套。它改变室内外的受光，给远处 AI 手里的高面数武器选择更轻的模型，让第一人称枪模在转身后更快稳定。画质、武器手感和部分 AI 行为都可以分别调整。
 
-**玩家从本仓库的 Releases 下载 `RFOpt-2.6.10-win-x64.zip`。** 先安装 BepInEx 5 x64，然后按安装说明把文件放到 `ravenfield.exe` 所在目录。已安装的玩家可以保留自己的画质、按键和模组配置。[安装、升级和卸载](docs/INSTALL.md) · [BepInEx 5.4.23.3](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.3)
+## 怎么开始
 
-## 这版包含什么
+1. **玩家下载**仓库 Releases 里的 **`VCSField-2.6.10-win-x64.zip`**。需要 Windows x64、Direct3D 11 和 BepInEx 5 x64。本版使用 BepInEx 5.4.23.3 验证。[BepInEx 官方下载](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.3)
+2. 退出游戏，把压缩包里的 `BepInEx` 文件夹和 `rfoptao` 合并到含有 `ravenfield.exe` 的目录。从旧版 RFOpt 升级时先备份原文件，整目录替换超分插件。[安装、升级和卸载](docs/INSTALL.md)
+3. 启动游戏，进入 **Options → Video**。第一次可以保持 **Super Resolution → Native** 看一局，再在同一机位切到 **FSR 1 Custom 85%** 比较。开图时等光照准备完成，重进同一地图会尝试复用缓存。
 
-| 组件 | 版本 | 游戏中的作用 |
+## 六个组件分别做了什么
+
+| 组件 | 进游戏能看到的变化 | 从哪里调 |
 |---|---|---|
-| RFOpt 核心 | 2.6.10 | 提供画质菜单，允许同时使用高级抗锯齿和动态模糊。另含 AI 行为和可单独开关的武器平衡调整。 |
-| Occluded Lighting | 0.6.19 | 按地图几何估算遮挡、窗边天光和发光材质的直射光。首次进图会生成缓存。同一圆柱或球形模型最多补一盏灯，其他形状最多两盏。 |
-| AI Equipment Rendering | 1.1.1 | 为符合条件的远处 AI 武器降低几何开销，根据画面中装备占用的像素选择细节。 |
-| Super Resolution | 0.1.3 | 提供原生、FSR 1 85%、77%、67% 四档，在输出分辨率绘制 HUD。首次安装默认原生，FSR 锐化默认 15%。 |
-| NVIDIA Frame Generation | 1.0.0 | 在支持的 RTX 50 系列驱动上提供 Smooth Motion 2×，从视频菜单保存后重启生效。 |
-| First Person Turn Return | 1.0.0 | 保留枪模随视角转动的滞后感，加快转动停止后的归位。 |
+| 核心画质与玩法 · 2.6.10 | 高级抗锯齿可以和动态模糊共用。另有 AI 转向、瞄准和掩体修正，以及对部分武器射击间隔、伤害和初速的调整。 | 视频页的 **Graphics Preset**、**Advanced AA**、**Motion Blur**。武器平衡单独由 `RFOpt.cfg` 里的 `weaponBalance` 控制。 |
+| 地图光照 · 0.6.19 | 利用场景几何估算太阳遮挡和窗边天光。发光材质可为周围墙地和人物提供直射光。圆柱或球形模型最多补一盏灯，其他模型最多两盏。保留原有夜视切换。 | **Lighting Range & Count**；灯具识别、按视角筛选和点光／聚光形状在光照配置中。 |
+| AI 装备渲染 · 1.1.1 | 根据武器在主画面中占用的像素选择细节，降低远处高面数装备的开销。独立瞄具、透明或镂空等特殊材质使用原模型。 | 自动生效。要改变切换条件，可修改装备渲染源码。 |
+| 空间超分 · 0.1.3 | FSR 1 将低分辨率场景放大，HUD 和屏幕准星按输出分辨率绘制。提供原生、85%、77%、67% 四档。 | **Super Resolution**、**FSR Sharpness**。首次默认原生，锐化默认 15%。 |
+| NVIDIA 帧生成 · 1.0.0 | 在插件识别的 RTX 50 系列显卡上切换驱动的 Smooth Motion 2×。 | **NVIDIA Frame Generation**，保存后重启游戏。 |
+| 第一人称武器归位 · 1.0.0 | 转动视角时仍有枪模滞后，停止转动后，俯仰和水平偏转更快收回。 | 默认自动生效。可单独停用这个组件，也可在源码中调整归位速度。 |
 
-本版移除了 DLSS 超分和插件反弹光。帧生成菜单中的 2× 使用驱动的 Smooth Motion。实际游戏帧率取决于地图、AI 数量、模组和硬件；本版没有 200 AI 达到 60 FPS 的实测结论。
+## 常用改法
 
-## 兼容环境
+- **想保留清晰度，同时减少 GPU 工作量**　从 **FSR 1 Custom 85%** 开始。1080p 实测内部渲染为 1632×918；若远处士兵或围栏在移动中难以辨认，可切回 **Native** 对照。
+- **工坊地图的屏幕、标牌也在照墙，或灯多时很卡**　严格灯具识别与按视角筛选是两个独立开关。默认的 `(fixtures: all)` 表示所有合格模型补光都参与。配置指南列出了各自的位置和生效条件。
+- **想用原来的武器数值**　在游戏根目录的 `RFOpt.cfg` 设置 `weaponBalance=0` 后重启。抗锯齿、光照和枪模归位仍可分别使用。
 
-这套组合在 Windows x64、Direct3D 11、Unity 2020.3.49 系列和 BepInEx 5.4.23.3 上使用。Island 的实机回归覆盖了 1080p 下三档 FSR、切回原生、高级抗锯齿和动态模糊。工坊地图的材质、光源数和自定义瞄具存在差异。
+[玩家设置与配置示例](docs/CONFIGURATION.md) · [修改源码与构建](docs/BUILD.md)
 
-开发者可以用自己的游戏安装提供编译引用。[从源码构建](docs/BUILD.md) · [第三方组件与署名](THIRD_PARTY_NOTICES.md) · [本版发布说明](docs/RELEASE-v2.6.10.md)
+## 本版验证
+
+Island 的 1080p 实机测试覆盖了三档 FSR、切回原生，以及 8× MSAA、SMAA 和动态模糊的组合。本版使用材质直射光和 FSR 1；旧版的插件反弹光和 DLSS 超分已移除。200 AI 的实际帧率随地图、武器和硬件变化，本次发布未测得新的 200 AI 帧时间。
+
+VCSField 是发行名称，游戏菜单、日志和配置路径沿用 `RFOpt`，旧设置可以继续使用。[发布说明](docs/RELEASE-v2.6.10.md) · [第三方组件与署名](THIRD_PARTY_NOTICES.md)

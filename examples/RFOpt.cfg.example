@@ -1,5 +1,5 @@
-﻿# RFOpt performance profile for Ravenfield
-# Set enabled=0 and restart the game to disable all tweaks.
+﻿# VCSField reference configuration for Ravenfield. Copy to the game root as RFOpt.cfg.
+# Master switch for RFOpt core performance, core graphics and related AI tuning.
 enabled=1
 # Unity LOD bias (game Ultra default is 2.0; 1.0 = Unity default)
 lodBias=1.0
@@ -22,6 +22,8 @@ aiSightAudit=0
 aiSightSamples=2
 # Max AI body/aim turn rate in degrees per second while engaging (0=vanilla 5).
 aiTurnSpeed=90
+# Apply the RFOpt balance table to supported weapons (0=off, 1=on).
+weaponBalance=1
 # Route hot AI Debug.Draw*/Log calls to no-ops (0=restore original diagnostics).
 debugHooks=1
 # Infantry AI shares the player's recoil spring model instead of the game's
@@ -47,7 +49,8 @@ recoilTuneAi=0
 aimCurve=1
 aimCurveStrength=1.0
 aimModelCurve=1
-# Legacy lighting removal: auto | replace | hybrid | legacy
+# Core lighting fallback when the independent lighting plugin does not take ownership.
+# auto | replace | hybrid | legacy
 # auto = replace only for official-style single-sun maps; hybrid/legacy when baked GI,
 # extra directional suns, custom PostProcessVolume, or custom lighting scripts are detected.
 # Community maps with their own lighting keep it by default.
@@ -87,7 +90,7 @@ graphicsCinematicFx=-1
 # First-person weapon reflections: 0=Original, 1=Realistic (tamed smoothness/metallic), 2=Matte
 graphicsWeaponGloss=1
 # Experimental PPv2 effects (default off)
-# 0-100; motion blur is disabled automatically when MSAA is selected (MB priority)
+# Motion blur amount, 0-100. Advanced AA and motion blur can be used together.
 graphicsMotionBlur=0
 graphicsMotionBlurAmount=0
 # PPv2 motion blur max radius as percent of screen height (5-20; 10 is stronger than vanilla 5)
@@ -99,7 +102,7 @@ graphicsDOF=0
 graphicsVignette=0
 graphicsGrain=0
 graphicsCA=0
-# 1.0 = native; <1 only useful for performance modes
+# Legacy compatibility field. Use the Super Resolution menu for the FSR render size.
 graphicsRenderScale=1.0
 # -1 = follow game; 0=Windowed, 1=Borderless, 2=Exclusive
 graphicsDisplayMode=-1
