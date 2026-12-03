@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 public static class RFOptPerf
 {
-	public const string Version = "2.6.10";
+	public const string Version = "2.6.11";
 
 	private static bool initialized;
 

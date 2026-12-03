@@ -153,6 +153,10 @@ internal sealed partial class WindowSkylight {
         portals=null;hints=null;
         Shader.SetGlobalVector("_RFWindowOrigin",Vector4.zero);
         if(ProbeCount!=0){
+            if(!SystemInfo.supports3DTextures || Mathf.Max(grid.x,Mathf.Max(grid.y,grid.z))>SystemInfo.maxTexture3DSize ||
+               !SystemInfo.IsFormatSupported(UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm,
+                                            UnityEngine.Experimental.Rendering.FormatUsage.Sample))
+                throw new NotSupportedException("Window skylight volume unavailable");
             string[] names={"_RFWindowSides","_RFWindowPositive","_RFWindowNegative"};
             for(int i=0;i<3;i++){
                 textures[i]=new Texture3D(grid.x,grid.y,grid.z,UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm,UnityEngine.Experimental.Rendering.TextureCreationFlags.None){name=names[i],filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};

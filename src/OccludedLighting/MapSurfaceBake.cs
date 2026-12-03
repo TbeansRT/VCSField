@@ -28,11 +28,15 @@ internal sealed class MapSurfaceBake : IDisposable {
     internal string Progress {get;private set;}
     internal MapSurfaceBake(MapLightScene scene,Shader shader){
         this.scene=scene;this.shader=shader;
-        color=Target(24);geo[0]=Target(0);geo[1]=Target(0);
+        try{color=Target(24);geo[0]=Target(0);geo[1]=Target(0);}
+        catch{Dispose();throw;}
     }
     static RenderTexture Target(int depth){
         var t=new RenderTexture(Size,Size,depth,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
-        t.filterMode=FilterMode.Point;if(!t.Create())throw new InvalidOperationException("Could not create the map sampling target");return t;
+        t.filterMode=FilterMode.Point;if(!t.Create() || t.format!=RenderTextureFormat.ARGBFloat){
+            Object.Destroy(t);throw new InvalidOperationException("Could not create the float map sampling target");
+        }
+        return t;
     }
     static float Half(Bounds b,Vector3 axis){var e=b.extents;return Mathf.Abs(axis.x)*e.x+Mathf.Abs(axis.y)*e.y+Mathf.Abs(axis.z)*e.z;}
     struct Template : IEquatable<Template> {

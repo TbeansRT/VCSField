@@ -11,10 +11,12 @@
 | 抗锯齿与动态模糊 | **Advanced AA**、**Motion Blur** | 例如选择 **MSAA 8 + SMAA**，再把动态模糊从 **0%** 调到 **30%**。模糊强度每次可调 10%，两者可以同时生效。 |
 | 预设、阴影和枪身反光 | **Graphics Preset**、**Shadow Quality**、**Weapon Gloss** | 可以先选预设，再比较阴影或枪身材质。**Weapon Gloss** 有 **Original**、**Realistic**、**Matte** 三种观感。 |
 | 场景分辨率和锐化 | **Super Resolution**、**FSR Sharpness** | 85% 保留最多内部像素，77% 和 67% 依次降低绘制分辨率。锐化从 0% 到 100%，菜单步长为 5%。 |
-| NVIDIA 驱动帧生成 | **NVIDIA Frame Generation** | 插件识别 RTX 50 系列、且驱动配置可写时，可选 **2x (Smooth Motion)**。重启游戏生效。用 **Driver default** 恢复驱动原有设置。 |
+| 驱动帧生成 | **Driver Frame Generation** | 驱动公开开关且有 Ravenfield 专属配置时可选择 **2x (Smooth Motion)**，保存后重启游戏。其他状态和 AMD 设置见[显卡兼容表](COMPATIBILITY.md)。 |
 | 画面对照 | **RFOpt Tools → Compare core graphics** | 用同一机位比较核心画质效果。此项作用于核心画质，FSR、独立光照和玩法调整使用各自的设置。 |
 
 在 Island 以 1920×1080 输出时，三档 FSR 分别实测为 **1632×918**、**1476×830**、**1280×720**。游戏菜单显示当前摄像机实际使用的尺寸。菜单显示 **Native (custom camera)** 时，当前自定义视角已回到原生。
+
+设备无法创建超分所需的纹理时，行标题显示 **Native** 和原因。保存的超分档位、锐化值和高级 AA 选择仍可在另一台支持它们的设备上使用。动态模糊需要运动矢量。
 
 超分配置位于 `BepInEx/config/local.rfopt.sr.cfg`。以下示例选中 FSR 85% 并把锐化设为 15%。`Mode` 的 0、1、2、3 分别对应原生、85%、77%、67%。初装使用 0。
 

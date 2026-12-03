@@ -521,6 +521,8 @@ public static class RFOptVideoMenu
 		if ((Object)(object)motionBlurDropdown != (Object)null)
 		{
 			int motionBlurIndex = MotionBlurIndex();
+			SetCapabilityLabel(motionBlurDropdown, RFOptGpu.MotionVectors || motionBlurIndex == 0
+				? "Motion Blur" : "Motion Blur (active: off, no vectors)");
 			if (motionBlurDropdown.value != motionBlurIndex)
 			{
 				motionBlurDropdown.SetValueWithoutNotify(motionBlurIndex);
@@ -530,6 +532,12 @@ public static class RFOptVideoMenu
 		if ((Object)(object)aaDropdown != (Object)null)
 		{
 			int num2 = AaIndex();
+			string aaLabel = "Advanced AA";
+			if (RFOptGraphicsConfig.TAA && !RFOptGpu.TemporalAA)
+				aaLabel = "Advanced AA (TAA unavailable)";
+			else if (!RFOptGraphicsConfig.TAA && RFOptGraphicsConfig.MSAA > RFOptGpu.EffectiveMSAA())
+				aaLabel = "Advanced AA (active MSAA: " + RFOptGpu.EffectiveMSAA() + "x)";
+			SetCapabilityLabel(aaDropdown, aaLabel);
 			if (aaDropdown.value != num2)
 			{
 				aaDropdown.SetValueWithoutNotify(num2);
@@ -648,6 +656,12 @@ public static class RFOptVideoMenu
 	{
 		int num = Array.IndexOf(AAModes, RFOptGraphicsConfig.AAMode);
 		return num >= 0 ? num : 0;
+	}
+
+	private static void SetCapabilityLabel(Dropdown row, string value)
+	{
+		Text label = row.transform.parent.GetComponent<Text>();
+		if (label && label.text != value) label.text = value;
 	}
 
 	private static int MotionBlurIndex()

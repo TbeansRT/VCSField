@@ -31,14 +31,29 @@ internal sealed class WallVisibility : IDisposable {
     internal int Certified,Reads,Rejected;int inFlight;bool disposed;
     internal int Token{get{return current==null?0:current.serial;}}
     internal WallVisibility(RoomMeshes world){meshes=world;}
-    internal void Use(Shader value,ComputeShader resolve){shader=value;reduce=resolve;}
+    internal void Use(Shader value,ComputeShader resolve){
+        var format=UnityEngine.Experimental.Rendering.GraphicsFormat.R32_SFloat;
+        if(!value || !value.isSupported || !resolve || !SystemInfo.supportsComputeShaders ||
+           !resolve.HasKernel("Single") || !resolve.HasKernel("Multi") ||
+           !SystemInfo.IsFormatSupported(format,UnityEngine.Experimental.Rendering.FormatUsage.Render) ||
+           !SystemInfo.IsFormatSupported(format,UnityEngine.Experimental.Rendering.FormatUsage.LoadStore) ||
+           !SystemInfo.IsFormatSupported(format,UnityEngine.Experimental.Rendering.FormatUsage.ReadPixels)){
+            shader=null;reduce=null;current=null;
+            Debug.Log("[VCSField] Wall occlusion unavailable; keeping potentially visible lights");
+            return;
+        }
+        shader=value;reduce=resolve;
+    }
+    readonly HashSet<Vector3Int> unsupportedSamples=new HashSet<Vector3Int>();
     bool MatchSamples(int w,int h,int n){
         if(!reduce || !SystemInfo.supportsComputeShaders || w<Width || h<Width || w>4096 || h>4096 || n<1 || n>8)return false;
         if(samples && width==w && height==h && sampleCount==n)return true;
         var d=new RenderTextureDescriptor(w,h,RenderTextureFormat.RFloat,0){msaaSamples=n,bindMS=n>1,sRGB=false};
-        if(SystemInfo.GetRenderTextureSupportedMSAASampleCount(d)!=n)return false;
+        var key=new Vector3Int(w,h,n);
+        if(unsupportedSamples.Contains(key))return false;
+        if(SystemInfo.GetRenderTextureSupportedMSAASampleCount(d)!=n){unsupportedSamples.Add(key);return false;}
         if(samples)UnityEngine.Object.Destroy(samples);
-        samples=new RenderTexture(d);if(!samples.Create()){UnityEngine.Object.Destroy(samples);samples=null;return false;}
+        samples=new RenderTexture(d);if(!samples.Create()){UnityEngine.Object.Destroy(samples);samples=null;unsupportedSamples.Add(key);return false;}
         width=w;height=h;sampleCount=n;return true;
     }
     bool Solid(Material m){
@@ -76,8 +91,13 @@ internal sealed class WallVisibility : IDisposable {
     }
     internal void Prepare(Camera c,UnityEngine.Plane[] planes){
         current=null;Certified=0;Rejected=0;
-        if(!shader || !shader.isSupported || !c || c.cameraType!=CameraType.Game || c.orthographic || c.stereoEnabled || (c.cullingMask&1)==0 ||
-            c.layerCullDistances[0]>0 || !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.RFloat))return;
+        if(!shader)return;
+        try{PrepareDepth(c,planes);}
+        catch(Exception e){current=null;shader=null;Debug.LogWarning("[VCSField] Wall occlusion disabled: "+e.Message);}
+    }
+    void PrepareDepth(Camera c,UnityEngine.Plane[] planes){
+        if(!c || c.cameraType!=CameraType.Game || c.orthographic || c.stereoEnabled || (c.cullingMask&1)==0 ||
+            c.layerCullDistances[0]>0)return;
         opaque.Clear();
         var eye=c.cameraToWorldMatrix.MultiplyPoint3x4(Vector3.zero);var view=c.worldToCameraMatrix;var vp=c.projectionMatrix*view;
         // The certificate relies on ordinary perspective w = positive view depth.
@@ -116,7 +136,7 @@ internal sealed class WallVisibility : IDisposable {
         Certified=now.Count;if(Certified==0){v.valid=false;return;}
         v.valid=false;
         if(!proof){proof=new Material(shader);target=new RenderTexture(Width,Width,0,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear);
-            target.enableRandomWrite=true;if(!target.Create())return;}
+            target.enableRandomWrite=true;if(!target.Create()){shader=null;Debug.LogWarning("[VCSField] Wall visibility target unavailable; keeping lights");return;}}
         commands.Clear();commands.SetRenderTarget(full?samples:target);commands.SetViewport(new Rect(0,0,full?w:Width,full?h:Width));
         commands.SetGlobalFloat("_RFProofSamples",full?1:0);
         commands.ClearRenderTarget(false,true,new Color(Clear,Clear,Clear,Clear));
@@ -137,13 +157,13 @@ internal sealed class WallVisibility : IDisposable {
         Graphics.ExecuteCommandBuffer(commands);
 
         v.pending=true;inFlight++;
-        AsyncGPUReadback.Request(target,0,request=>{
+        try{AsyncGPUReadback.Request(target,0,request=>{
             v.pending=false;inFlight--;
             if(disposed){if(inFlight==0 && target)UnityEngine.Object.Destroy(target);return;}
-            if(request.hasError)return;
+            if(request.hasError){if(shader)Debug.LogWarning("[VCSField] Wall visibility readback failed; keeping lights");shader=null;current=null;return;}
             request.GetData<float>().CopyTo(v.depths[0]);
             BuildPyramid(v);v.serial=++Reads;v.valid=true;
-        });
+        });}catch{v.pending=false;inFlight--;throw;}
     }
     static void BuildPyramid(View v){
         for(int level=1;level<8;level++){

@@ -17,7 +17,7 @@ public sealed class RFOptCasingMotionBlurFix : MonoBehaviour
 
     private void Update()
     {
-        bool active = RFOptGraphicsConfig.MotionBlurAmount > 0;
+        bool active = RFOptGpu.Blur > 0;
         if (!active)
         {
             if (wasActive) RestoreAll();

@@ -48,7 +48,8 @@ internal sealed class RoomSamples : IDisposable
         if(signal){Object.Destroy(signal);Object.Destroy(geometry);}
         signal=new RenderTexture(width,height,24,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
         geometry=new RenderTexture(width,height,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
-        signal.Create();geometry.Create();
+        if(!signal.Create() || !geometry.Create() || signal.format!=RenderTextureFormat.ARGBFloat || geometry.format!=RenderTextureFormat.ARGBFloat)
+            throw new InvalidOperationException("Float room sampling targets unavailable");
         targets=new[]{new RenderTargetIdentifier(signal),new RenderTargetIdentifier(geometry)};
     }
     internal bool Sample(Vector3 eye,float distance){

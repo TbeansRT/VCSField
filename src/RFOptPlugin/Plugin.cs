@@ -15,6 +15,10 @@ public class RFOptPlugin : BaseUnityPlugin
     private void Awake()
     {
         Logger.LogInfo("RFOpt plugin awake: " + RFOptPerf.Version);
+        Logger.LogInfo("Rendering GPU: " + UnityEngine.SystemInfo.graphicsDeviceName + " ["
+            + UnityEngine.SystemInfo.graphicsDeviceVendorID.ToString("X4") + ":"
+            + UnityEngine.SystemInfo.graphicsDeviceID.ToString("X4") + "] " + UnityEngine.SystemInfo.graphicsDeviceVersion
+            + "; motion vectors=" + RFOptGpu.MotionVectors + "; compute=" + UnityEngine.SystemInfo.supportsComputeShaders);
         try
         {
             harmony = new Harmony("rfopt.workshop");

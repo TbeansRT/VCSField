@@ -107,6 +107,7 @@ internal sealed class SkyVisibility : IDisposable {
         span=Mathf.Max(world.size.x,world.size.z)+height*1.41f+4;
         loX=world.center.x-span*.5f;loZ=world.center.z-span*.5f;
         coarse=Mathf.Clamp(Mathf.CeilToInt(span/8),16,192);n=coarse*Sub+1;
+        if(n*3>SystemInfo.maxTextureSize)throw new NotSupportedException("Sky atlas exceeds the device texture limit");
         sampled=new int[n*n];binsAcross=(n+Bin-1)/Bin;tilesAcross=(n+Upload-1)/Upload;
         for(int dir=0;dir<layers.Length;dir++)layers[dir]=new ushort[n*n];
         batch=new BakeRays(Batch);
@@ -119,7 +120,9 @@ internal sealed class SkyVisibility : IDisposable {
             windows.Bake(openings,batch);
             if(file!=null)try{Save(file);}catch(IOException e){log("Sky visibility cache: "+e.Message);}catch(UnauthorizedAccessException e){log("Sky visibility cache: "+e.Message);}
         }
-        CreateTexture();windows.Upload();structures.Clear();
+        try{CreateTexture();windows.Upload();}
+        catch{Dispose();throw;}
+        structures.Clear();
         log("Window sky: "+openings.Count+" portal records, "+windows.ProbeCount+" receiver probes, "+windows.Casts+" shallow rays, cached="+Cached);
         log("World sky and sun "+(Cached?"cache hit":"built")+" grid="+n+"x"+n+"x"+layers.Length+" span="+span.ToString("F1")+" bounds="+domain+" rays="+Recasts+" movers="+tracked.Count+" ms="+clock.ElapsedMilliseconds);
     }

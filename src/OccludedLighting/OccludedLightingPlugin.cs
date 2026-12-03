@@ -14,7 +14,7 @@ using UnityEngine.UI;
 
 [assembly:InternalsVisibleTo("OwnedLightTrial")]
 
-[BepInPlugin("local.rfopt.occluded-lighting","RFOpt Occluded Lighting","0.6.19")]
+[BepInPlugin("local.rfopt.occluded-lighting","RFOpt Occluded Lighting","0.6.20")]
 [BepInDependency("rfopt.workshop")]
 [DefaultExecutionOrder(16400)]
 public sealed class OccludedLightingPlugin : BaseUnityPlugin
@@ -86,7 +86,9 @@ public sealed class OccludedLightingPlugin : BaseUnityPlugin
     }
     static bool AllowLegacy(){
         var p=Instance;
-        if(!p || !p.isActiveAndEnabled || !p.use.Value || !p.canSplit || p.failed || p.unsupported)return true;
+        if(!p || !p.isActiveAndEnabled || !p.use.Value || !p.canSplit)return true;
+        // On a graphics fallback the map owns its atmosphere, including native night vision.
+        if(p.unsupported || p.failed)return false;
         if(p.waiting)return false;
         if(p.Rig!=null)return p.Rig.Stage==0;
         // The map's first RFOpt tick can precede StartGame and the author-atmosphere snapshot.
@@ -190,12 +192,14 @@ public sealed class OccludedLightingPlugin : BaseUnityPlugin
         sceneReady=true;
         if(apply && Rig!=null){
             var enter=System.Diagnostics.Stopwatch.StartNew();
-            Rig.SyncNightVision();
-            var fp=LocalPlayer.controller;var cam=fp?fp.fpCamera:null;
-            if(cam && cam.cullingMask!=0){
-                Rig.Rooms.Tick(cam.transform.position,cam.farClipPlane);
-                Rig.Draws.BindFrozen(cam);
-            }
+            try{
+                Rig.SyncNightVision();
+                var fp=LocalPlayer.controller;var cam=fp?fp.fpCamera:null;
+                if(cam && cam.cullingMask!=0){
+                    Rig.Rooms.Tick(cam.transform.position,cam.farClipPlane);
+                    Rig.Draws.BindFrozen(cam);
+                }
+            }catch(Exception e){ReturnToMap(e);return;}
             Logger.LogInfo("First gameplay view ready; lighting loading time "+(loadingTime.ElapsedMilliseconds+enter.ElapsedMilliseconds)+" ms");
         }
     }
@@ -233,8 +237,20 @@ public sealed class OccludedLightingPlugin : BaseUnityPlugin
         if(ResponseSlider){ResponseSlider.SetValueWithoutNotify(Response.Value);responseLabel.text="Lighting Range & Count  "+Response.Value+"%"+(CullFixturesByView?"":" (fixtures: all)");}
         if(Rig!=null)Rig.SetResponse(Response.Value);
     }
+    static string MissingGpuFeature(){
+        if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Direct3D11)return "Direct3D 11";
+        if(!SystemInfo.supportsAsyncGPUReadback)return "asynchronous GPU readback";
+        if(SystemInfo.supportedRenderTargetCount<2 || !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat) ||
+           !SystemInfo.IsFormatSupported(UnityEngine.Experimental.Rendering.GraphicsFormat.R32G32B32A32_SFloat,
+                                        UnityEngine.Experimental.Rendering.FormatUsage.ReadPixels))return "float surface sampling / readback";
+        if(!SystemInfo.SupportsTextureFormat(TextureFormat.RGBA64) || !SystemInfo.SupportsTextureFormat(TextureFormat.R16) ||
+           (SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic)==0)return "sky texture format / copy";
+        return null;
+    }
     Relight Open(Camera cam){
         Close(owner==SceneManager.GetActiveScene().handle);
+        string missing=MissingGpuFeature();
+        if(missing!=null){unsupported=true;Logger.LogWarning("Using map lighting: missing "+missing);return null;}
         if(!bundle){
             bundle=AssetBundle.LoadFromFile(Path.Combine(Path.GetDirectoryName(Info.Location),ShaderBundle));
             sky=bundle?bundle.LoadAsset<Shader>("OwnedSky"):null;
@@ -244,8 +260,8 @@ public sealed class OccludedLightingPlugin : BaseUnityPlugin
         }
         if(!skyShaders)skyShaders=AssetBundle.LoadFromFile(Path.Combine(Path.GetDirectoryName(Info.Location),"world-sky"));
         if(skyShaders && !ShapeGeometry)ShapeGeometry=skyShaders.LoadAsset<Shader>("FixtureGeometry");
-        if(!skyShaders || !sky || !sky.isSupported || !sampler || !sampler.isSupported || !mapSurface || !mapSurface.isSupported || !SystemInfo.supportsAsyncGPUReadback){
-            unsupported=true;Logger.LogWarning("Occluded lighting requires its DX11 shader bundle and GPU readback.");return null;
+        if(!skyShaders || !sky || !sky.isSupported || !sampler || !sampler.isSupported || !mapSurface || !mapSurface.isSupported){
+            unsupported=true;Logger.LogWarning("Using map lighting: required shader unavailable");return null;
         }
         owner=SceneManager.GetActiveScene().handle;lastCamera=cam;
         var eye=cam?cam.transform.position:GameManager.instance.transform.position;
@@ -273,7 +289,7 @@ public sealed class OccludedLightingPlugin : BaseUnityPlugin
                     Logger.LogInfo("Map lighting fixed before deployment: "+Rig.Rooms.EligibleLights+" eligible model lights, "+authored+" authored lights initialized");
                     ready=true;
                 }
-            }catch(Exception e){failed=true;Logger.LogError("Map lighting preparation failed: "+e);Close(true);}
+            }catch(Exception e){ReturnToMap(e);}
             loadingTime.Stop();StartPrepared(ready); 
         }
         bool menu;
@@ -285,11 +301,16 @@ public sealed class OccludedLightingPlugin : BaseUnityPlugin
         var fp=LocalPlayer.controller;var cam=fp?fp.GetActiveCamera():null;
         if(!cam || !cam.isActiveAndEnabled)cam=Camera.main;
         if(!cam)return;
-        if(cam!=lastCamera){Rig.ObserveCamera(cam);lastCamera=cam;}
-        Rig.SyncNightVision();
-        if(Rig.WorldSky!=null)Rig.WorldSky.Tick();
-        var revision=Rig.Rooms.Revision;Rig.Rooms.Tick(cam.transform.position,cam.farClipPlane);
-        if(revision!=Rig.Rooms.Revision)Rig.Draws.Refresh(Rig.Stage==4 && Rig.Rooms.Spatial);
+        try{
+            if(cam!=lastCamera){Rig.ObserveCamera(cam);lastCamera=cam;}
+            Rig.SyncNightVision();
+            if(Rig.WorldSky!=null)Rig.WorldSky.Tick();
+            var revision=Rig.Rooms.Revision;Rig.Rooms.Tick(cam.transform.position,cam.farClipPlane);
+            if(revision!=Rig.Rooms.Revision)Rig.Draws.Refresh(Rig.Stage==4 && Rig.Rooms.Spatial);
+        }catch(Exception e){ReturnToMap(e);}
+    }
+    void ReturnToMap(Exception error){
+        failed=true;Logger.LogWarning("Restoring map lighting: "+error);Close(true);
     }
     void OnGUI(){
         if(!waiting)return;

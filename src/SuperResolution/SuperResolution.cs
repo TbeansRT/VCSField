@@ -8,7 +8,7 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-[BepInPlugin("local.rfopt.sr", "RFOpt Super Resolution", "0.1.3")]
+[BepInPlugin("local.rfopt.sr", "RFOpt Super Resolution", "0.1.4")]
 [BepInDependency("rfopt.workshop")]
 [DefaultExecutionOrder(16000)]
 public sealed class SuperResolution : BaseUnityPlugin
@@ -32,9 +32,11 @@ public sealed class SuperResolution : BaseUnityPlugin
     readonly List<Camera> eligible = new List<Camera>();
     AssetBundle bundle;
     Harmony patches;
+    bool supportsCompute;
     void Awake()
     {
         Instance = this;
+        supportsCompute = SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D11 && SystemInfo.supportsComputeShaders;
         // An obsolete saved mode falls back to the first choice (native).
         mode = Config.Bind("Display", "Mode", 0, new ConfigDescription(
             "0 native, 1 FSR 85%, 2 FSR Ultra Quality, 3 FSR Quality", new AcceptableValueList<int>(0, 1, 2, 3)));
@@ -82,6 +84,13 @@ public sealed class SuperResolution : BaseUnityPlugin
     internal static RenderTexture Target(int w, int h, RenderTextureFormat format, int depth, int aa, bool random,
                                          string name)
     {
+        if (!SystemInfo.SupportsRenderTextureFormat(format))
+            throw new NotSupportedException(name + ": " + format + " render target");
+        var descriptor = new RenderTextureDescriptor(w, h, format, depth) { sRGB = false, msaaSamples = aa };
+        if (random && !CanWrite(descriptor))
+            throw new NotSupportedException(name + ": " + format + " storage writes");
+        if (aa > 1 && SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor) != aa)
+            throw new NotSupportedException(name + ": " + format + " MSAA " + aa);
         var rt =
             new RenderTexture(w, h, depth, format, RenderTextureReadWrite.Linear) { name = name,
                                                                                     antiAliasing = aa,
@@ -89,12 +98,21 @@ public sealed class SuperResolution : BaseUnityPlugin
                                                                                     useMipMap = false,
                                                                                     filterMode = FilterMode.Bilinear,
                                                                                     wrapMode = TextureWrapMode.Clamp };
-        if (!rt.Create())
+        try
+        {
+            if (!rt.Create() || rt.antiAliasing != aa || rt.graphicsFormat != descriptor.graphicsFormat)
+                throw new InvalidOperationException("Cannot create " + name);
+            return rt;
+        }
+        catch
         {
             Destroy(rt);
-            throw new InvalidOperationException("Cannot create " + name);
+            throw;
         }
-        return rt;
+    }
+    static bool CanWrite(RenderTextureDescriptor descriptor)
+    {
+        return SystemInfo.IsFormatSupported(descriptor.graphicsFormat, UnityEngine.Experimental.Rendering.FormatUsage.LoadStore);
     }
     internal static void Free(ref RenderTexture tex)
     {
@@ -107,15 +125,17 @@ public sealed class SuperResolution : BaseUnityPlugin
     }
     void LoadAssets()
     {
-        if (bundle)
-            return;
-        bundle = AssetBundle.LoadFromFile(Path.Combine(Path.GetDirectoryName(Info.Location), "rfsr"));
+        if (inputs) return;
+        if (!bundle) bundle = AssetBundle.LoadFromFile(Path.Combine(Path.GetDirectoryName(Info.Location), "rfsr"));
         if (!bundle)
             throw new IOException("SR shader bundle unavailable");
         fsr = bundle.LoadAsset<ComputeShader>("Upscale");
+        var inputShader = bundle.LoadAsset<Shader>("Inputs");
+        if (!fsr || !fsr.HasKernel("Upsample") || !fsr.HasKernel("Sharpen") || !inputShader || !inputShader.isSupported)
+            throw new NotSupportedException("FSR shader unavailable");
         upsample = fsr.FindKernel("Upsample");
         sharpenKernel = fsr.FindKernel("Sharpen");
-        inputs = new Material(bundle.LoadAsset<Shader>("Inputs"));
+        inputs = new Material(inputShader);
     }
     void LateUpdate()
     {
@@ -125,6 +145,7 @@ public sealed class SuperResolution : BaseUnityPlugin
         {
             failure = null;
             lastChoice = choice;
+            Logger.LogInfo(choice == 0 ? "Rendering at native resolution" : "Requested upscaling mode " + choice);
         }
         if (choice == 0 || (choice > 3 && choice != 6))
         {
@@ -132,9 +153,11 @@ public sealed class SuperResolution : BaseUnityPlugin
             status = "Native";
             return;
         }
-        if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 || !SystemInfo.supportsComputeShaders)
+        if (!supportsCompute)
         {
             StopRoute();
+            if (failure == null) Logger.LogWarning("FSR unavailable: DX11 compute required");
+            failure = "requires DX11 compute";
             status = "Native (requires DX11 compute)";
             return;
         }
@@ -148,10 +171,11 @@ public sealed class SuperResolution : BaseUnityPlugin
         {
             StopRoute();
             status = "Native (camera)";
-            failure = null;
             return;
         }
-        if (failure != null && failedView == view && failureWidth == Screen.width && failureHeight == Screen.height)
+        int aa = Math.Max(1, view.allowMSAA ? QualitySettings.antiAliasing : 1);
+        if (failure != null && failureWidth == Screen.width && failureHeight == Screen.height &&
+            failureAA == aa && failureHDR == view.allowHDR)
         {
             StopRoute();
             status = "Native (" + failure + ")";
@@ -176,7 +200,6 @@ public sealed class SuperResolution : BaseUnityPlugin
         try
         {
             int w = Screen.width, h = Screen.height;
-            int aa = Math.Max(1, view.allowMSAA ? QualitySettings.antiAliasing : 1);
             var sceneFormat = view.allowHDR ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.ARGB32;
             if (active != choice || view != main || end != last || w != outputWidth || h != outputHeight || !world ||
                 world.antiAliasing != aa || world.format != sceneFormat)
@@ -289,15 +312,19 @@ public sealed class SuperResolution : BaseUnityPlugin
         catch (Exception e)
         {
             Fail(e.GetBaseException().Message);
+            StopRoute();
         }
     }
-    int lastChoice = -1, failureWidth, failureHeight;
-    Camera failedView;
+    int lastChoice = -1, failureWidth, failureHeight, failureAA;
+    bool failureHDR;
     string failure;
     internal void Fail(string why)
     {
+        if (failure == why) return;
         failure = why;
-        failedView = LocalPlayer.controller ? LocalPlayer.controller.GetActiveCamera() : null;
+        var failedView = LocalPlayer.controller ? LocalPlayer.controller.GetActiveCamera() : null;
+        failureHDR = failedView && failedView.allowHDR;
+        failureAA = Math.Max(1, failedView && failedView.allowMSAA ? QualitySettings.antiAliasing : 1);
         failureWidth = Screen.width;
         failureHeight = Screen.height;
         status = "Native (" + why + ")";

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BepInEx;
@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace RFOpt.Equipment
 {
-    [BepInPlugin("rfopt.equipment.render", "RFOpt AI Equipment Rendering", "1.1.1")]
+    [BepInPlugin("rfopt.equipment.render", "RFOpt AI Equipment Rendering", "1.1.2")]
     [BepInDependency("local.rfopt.sr", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("local.rfopt.occluded-lighting", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class EquipmentPlugin : BaseUnityPlugin
@@ -48,6 +48,8 @@ namespace RFOpt.Equipment
             isAdaptedStandard = OptionalMethod<Func<Material, bool>>("local.rfopt.occluded-lighting", "IsAdaptedStandard");
             stockStandard = Shader.Find("Standard");
             GpuMeshJob.Initialize(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Info.Location),"RFOpt.AIEquipment.Native.dll"));
+            Logger.LogInfo(GpuMeshJob.Available ? "AI mesh processing: CPU + D3D11 readback" :
+                "AI mesh processing: CPU-readable meshes; other meshes keep original models");
             patches = new Harmony("rfopt.equipment.render");
             patches.PatchAll(typeof(EquipmentPlugin).Assembly);
             Camera.onPreCull += BeforeCamera;

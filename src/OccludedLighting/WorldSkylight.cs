@@ -61,7 +61,8 @@ internal sealed class WorldSkylight : IDisposable {
         standard=bundle.LoadAsset<Shader>("WorldStandard");specular=bundle.LoadAsset<Shader>("WorldSpecular");lambert=bundle.LoadAsset<Shader>("WorldLambert");
         maskedOverlay=bundle.LoadAsset<Shader>("WorldMaskedOverlay");
         terrain=bundle.LoadAsset<Shader>("WorldTerrain");diffuseTerrain=bundle.LoadAsset<Shader>("WorldDiffuseTerrain");
-        if(!standard || !specular || !lambert || !terrain || !diffuseTerrain || !standard.isSupported || !terrain.isSupported)throw new InvalidOperationException("DX11 world sky shaders unavailable");
+        if(!standard || !standard.isSupported || !specular || !specular.isSupported || !lambert || !lambert.isSupported ||
+           !terrain || !terrain.isSupported || !diffuseTerrain || !diffuseTerrain.isSupported)throw new InvalidOperationException("DX11 world sky shaders unavailable");
         var rgb=new Color[6];author.Evaluate(normals,rgb);
         if(ambient==AmbientMode.Skybox && (rgb[2].maxColorComponent>0 || rgb[3].maxColorComponent>0)){
             top=rgb[2];bottom=rgb[3];horizon=(rgb[0]+rgb[1]+rgb[4]+rgb[5])*.25f;

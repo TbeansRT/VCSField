@@ -24,7 +24,7 @@ Vibe Coder‘s Screamer Field 的源码按功能拆分。归位速度、AI 装�
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -GameDir "D:\Games\Ravenfield"
 ```
 
-脚本从 `src/` 编译七个托管 DLL 和一个 C++ x64 辅助 DLL，再打包着色器和玩家说明。输出为 `dist/VCSField-2.6.10-win-x64.zip`，构建完成后会打印 SHA-256。游戏目录只用于读取编译引用。现有 BepInEx 插件 ID、DLL 名称和配置键都采用 `RFOpt` 命名，以便旧版设置和组件依赖继续工作。
+脚本从 `src/` 编译七个托管 DLL 和一个 C++ x64 辅助 DLL，再打包着色器和玩家说明。输出为 `dist/VCSField-2.6.11-win-x64.zip`，构建完成后会打印 SHA-256。游戏目录只用于读取编译引用。现有 BepInEx 插件 ID、DLL 名称和配置键都采用 `RFOpt` 命名，以便旧版设置和组件依赖继续工作。
 
 ## 着色器
 

@@ -62,6 +62,7 @@ $files = [ordered]@{
     "$sr/rfsr" = "$root/assets/bundles/rfsr"
     "$sr/FSR-LICENSE.txt" = "$root/LICENSES/AMD-FSR.txt"
     'rfoptao' = "$root/assets/bundles/rfoptao"
+    'VCSField-Docs/COMPATIBILITY.md' = "$root/docs/COMPATIBILITY.md"
     'VCSField-Docs/INSTALL.md' = "$root/docs/INSTALL.md"
     'VCSField-Docs/CONFIGURATION.md' = "$root/docs/CONFIGURATION.md"
     'VCSField-Docs/RFOpt.cfg.example' = "$root/examples/RFOpt.cfg.example"
@@ -70,7 +71,7 @@ $files = [ordered]@{
     'VCSField-Docs/LICENSES/Unity-Builtin-Shaders.txt' = "$root/LICENSES/Unity-Builtin-Shaders.txt"
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$package = Join-Path $dist 'VCSField-2.6.10-win-x64.zip'
+$package = Join-Path $dist 'VCSField-2.6.11-win-x64.zip'
 $tmp = Join-Path $dist ([Guid]::NewGuid().ToString('N') + '.tmp')
 try {
     $zip = [IO.Compression.ZipFile]::Open($tmp, 'Create')

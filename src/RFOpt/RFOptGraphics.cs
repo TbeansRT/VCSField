@@ -777,9 +777,9 @@ public static class RFOptGraphics
 		bool flag5 = preset == "cinematic";
 		bool competitive = preset == "competitive";
 		bool flag6 = ((RFOptGraphicsConfig.CinematicFx >= 0) ? (RFOptGraphicsConfig.CinematicFx == 1) : flag5);
-		int motionBlurAmount = Mathf.Clamp(RFOptGraphicsConfig.MotionBlurAmount, 0, 100);
-		bool tAA = RFOptGraphicsConfig.TAA;
-		int num4 = ((!tAA) ? Mathf.Clamp(RFOptGraphicsConfig.MSAA, 0, 8) : 0);
+		int motionBlurAmount = RFOptGpu.Blur;
+		bool tAA = RFOptGraphicsConfig.TAA && RFOptGpu.TemporalAA;
+		int num4 = RFOptGpu.EffectiveMSAA();
 		bool sSR = RFOptGraphicsConfig.SSR;
 		bool flag7 = RFOptGraphicsConfig.DOF | flag6;
 		bool motionBlur = motionBlurAmount > 0;
@@ -805,6 +805,9 @@ public static class RFOptGraphics
 			if (!(text == lastFxKey))
 			{
 				lastFxKey = text;
+				RFOptGpu.Log.LogInfo("Selected AA=" + RFOptGraphicsConfig.AAMode + ", active MSAA=" + msaa +
+					", active TAA=" + (RFOptGraphicsConfig.TAA && RFOptGpu.TemporalAA) +
+					", motion blur=" + motionBlurAmount + "% (selected " + RFOptGraphicsConfig.MotionBlurAmount + "%)");
 				string mb = motionBlurAmount > 0 ? ("on(" + motionBlurAmount + "%)") : "off";
 				Debug.Log((object)("[RFOpt] gfx fx msaa=" + msaa + " dof=" + dof + " mb=" + mb + " aa=" + RFOptGraphicsConfig.AAMode + " vignette=" + vignette + " grain=" + grain + " ca=" + ca));
 			}
@@ -894,7 +897,7 @@ public static class RFOptGraphics
 					{
 					}
 				}
-				if (RFOptGraphicsConfig.TAA)
+				if (RFOptGraphicsConfig.TAA && RFOptGpu.TemporalAA)
 				{
 					component.antialiasingMode = (PostProcessLayer.Antialiasing)3;
 				}
@@ -1300,8 +1303,8 @@ public static class RFOptGraphics
 			bool flag = preset == "performance";
 			bool flag2 = preset == "balanced";
 			bool flag3 = preset == "competitive";
-			bool tAA = RFOptGraphicsConfig.TAA;
-			int msaa = ((!tAA) ? Mathf.Clamp(RFOptGraphicsConfig.MSAA, 0, 8) : 0);
+			bool tAA = RFOptGraphicsConfig.TAA && RFOptGpu.TemporalAA;
+			int msaa = RFOptGpu.EffectiveMSAA();
 			int mode = ((!flag3) ? ((RFOptGraphicsConfig.Bloom >= 0) ? RFOptGraphicsConfig.Bloom : ((!flag) ? (flag2 ? 1 : 2) : 0)) : 0);
 			bool flag4 = false;
 			flag4 |= BloomReset(instance.ingameProfile, mode);
@@ -1419,9 +1422,9 @@ public static class RFOptGraphics
 				bool competitive = preset == "competitive";
 				bool flag = preset == "cinematic";
 				bool flag2 = ((RFOptGraphicsConfig.CinematicFx >= 0) ? (RFOptGraphicsConfig.CinematicFx == 1) : flag);
-				int motionBlurAmount = Mathf.Clamp(RFOptGraphicsConfig.MotionBlurAmount, 0, 100);
-				bool tAA = RFOptGraphicsConfig.TAA;
-				int num2 = ((!tAA) ? Mathf.Clamp(RFOptGraphicsConfig.MSAA, 0, 8) : 0);
+				int motionBlurAmount = RFOptGpu.Blur;
+				bool tAA = RFOptGraphicsConfig.TAA && RFOptGpu.TemporalAA;
+				int num2 = RFOptGpu.EffectiveMSAA();
 				bool sSR = RFOptGraphicsConfig.SSR;
 				bool dof = RFOptGraphicsConfig.DOF | flag2;
 				bool vignette = RFOptGraphicsConfig.Vignette | flag2;
