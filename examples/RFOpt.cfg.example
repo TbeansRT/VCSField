@@ -1,0 +1,116 @@
+﻿# RFOpt performance profile for Ravenfield
+# Set enabled=0 and restart the game to disable all tweaks.
+enabled=1
+# Unity LOD bias (game Ultra default is 2.0; 1.0 = Unity default)
+lodBias=1.0
+# Directional shadow distance in meters (game default 250)
+shadowDistance=120
+# Shadow cascades (game default 4)
+shadowCascades=2
+# Write FPS stats to Player.log every 5 seconds (1=on, 0=off)
+logFps=0
+# AI sight optimization: skip raycasts only for pairs the original fog/max-detection
+# rules would reject; active targets, seats, highlights and squad attack targets exempt.
+aiSightSkip=1
+# Skip raycasts when neither AI faces the other (active targets exempt; 0=off).
+aiFovSkip=1
+# Safety margin in meters for the conservative distance gate.
+aiSightMargin=1.0
+# 1=count would-skip pairs without skipping (diagnostics only).
+aiSightAudit=0
+# Close-pair sight ray samples (1=fast, 2=vanilla reliability).
+aiSightSamples=2
+# Max AI body/aim turn rate in degrees per second while engaging (0=vanilla 5).
+aiTurnSpeed=90
+# Route hot AI Debug.Draw*/Log calls to no-ops (0=restore original diagnostics).
+debugHooks=1
+# Infantry AI shares the player's recoil spring model instead of the game's
+# instant lookRotation kick (0=vanilla, 1=shared player springs).
+aiRecoil=1
+# Global multiplier on AI recoil impulses (difficulty recoil multiplier still applies).
+aiRecoilScale=1.0
+# Player recoil feel: stiffer springs return faster and the camera kick is shorter,
+# WITHOUT increasing total recoil. Keep recoilImpulse=1.0 for the original magnitude.
+recoilTune=1
+recoilImpulse=1.0
+recoilSpring=2.0
+recoilDamp=1.4
+recoilKickSpeed=1.4
+# Follow-up spread timing: same max cone, but grows and recovers faster.
+spreadGrow=2.5
+spreadRecover=3.0
+spreadStay=0.5
+# Also apply impulse/spread timing tuning to AI (AI springs follow when enabled).
+recoilTuneAi=0
+# ADS curves: opening the sights eases out, closing eases in-out. Applies to the
+# camera zoom and to the first-person weapon aim animation (Animator retiming).
+aimCurve=1
+aimCurveStrength=1.0
+aimModelCurve=1
+# Legacy lighting removal: auto | replace | hybrid | legacy
+# auto = replace only for official-style single-sun maps; hybrid/legacy when baked GI,
+# extra directional suns, custom PostProcessVolume, or custom lighting scripts are detected.
+# Community maps with their own lighting keep it by default.
+lightingMode=auto
+# Per-map override examples (scene name as shown in the lighting audit log):
+# lightingMode.Island2023=replace
+# lightingMode.<community scene>=legacy
+
+# --- Graphics / visual quality (RFOptGraphics) ---
+# performance | balanced | quality | extreme | cinematic | competitive | game
+graphicsPreset=extreme
+# Shadow quality: auto (follow preset) | sharp (2 cascades/150m) |
+# balanced (4 cascades/250m) | performance (2 cascades/120m)
+graphicsShadowQuality=sharp
+# 0=off; 2/4/8 = MSAA samples
+graphicsMSAA=0
+# PPv2 temporal AA (world cameras); needs motion vectors
+graphicsTAA=0
+# 0..4 = Lowest/Low/Medium/High/Ultra; -1 = follow preset
+graphicsAOQuality=4
+# AO strength/radius (0 = follow preset)
+graphicsAOIntensity=2.4
+graphicsAORadius=0.42
+# --- Bullet feedback ---
+# Slightly bright short tracer trail on player + AI gun bullets (1=on, 0=off)
+bulletTrails=1
+# Sparks + smoke haze when gun bullets hit world geometry (1=on, 0=off)
+bulletImpacts=1
+# Only spawn trails/impacts within this distance of the FP camera (meters)
+bulletFxRange=160
+# Global cap on impact effects per second (protects 200-bot fights)
+bulletFxRate=60
+# 0=off, 1=fast, 2=normal; -1 = follow preset
+graphicsBloom=-1
+# 0=off, 1=on (DOF + Vignette + Grain + ChromaticAberration); -1 = follow preset
+graphicsCinematicFx=-1
+# First-person weapon reflections: 0=Original, 1=Realistic (tamed smoothness/metallic), 2=Matte
+graphicsWeaponGloss=1
+# Experimental PPv2 effects (default off)
+# 0-100; motion blur is disabled automatically when MSAA is selected (MB priority)
+graphicsMotionBlur=0
+graphicsMotionBlurAmount=0
+# PPv2 motion blur max radius as percent of screen height (5-20; 10 is stronger than vanilla 5)
+graphicsMotionBlurRadius=10
+# auto | off | fxaa | smaa | msaa2 | msaa4 | msaa8 | taa | taahigh | msaa8smaa
+graphicsAA=auto
+graphicsSSR=0
+graphicsDOF=0
+graphicsVignette=0
+graphicsGrain=0
+graphicsCA=0
+# 1.0 = native; <1 only useful for performance modes
+graphicsRenderScale=1.0
+# -1 = follow game; 0=Windowed, 1=Borderless, 2=Exclusive
+graphicsDisplayMode=-1
+# -1 = current; otherwise refresh rate in Hz
+graphicsRefreshRate=-1
+# UI scale multiplier (1.0 = native); applied to CanvasScalers
+graphicsUiScale=1.0
+# Share the scene depth buffer with the first-person weapon (single continuous depth
+# for ReShade/depth-based effects; weapon stays in front via a projection depth bias).
+# 0 = original separate weapon depth clear.
+# Shared weapon depth (1) or separate viewmodel depth (0; enables viewmodel AO, may clip at walls).
+graphicsWeaponDepth=0
+# Diagnostics (dumps Options/cameras/PP/Terrain/Shader probes once per scene)
+graphicsDiag=0

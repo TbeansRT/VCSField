@@ -1,0 +1,40 @@
+#pragma kernel Upsample
+#pragma kernel Sharpen
+#pragma only_renderers d3d11
+#define A_GPU 1
+#define A_HLSL 1
+#define FSR_EASU_F 1
+#define FSR_RCAS_F 1
+#include "ffx_a.h"
+#include "ffx_fsr1.h"
+
+Texture2D<float4> Input;
+SamplerState sampler_linear_clamp;
+RWTexture2D<float4> Output;
+int2 InputSize, OutputSize;
+float Strength;
+int LinearProject, Finish;
+float4 Prepare(float4 value) { return LinearProject != 0 ? sqrt(saturate(value)) : saturate(value); }
+float4 FsrEasuRF(float2 p) {return Prepare(Input.GatherRed(sampler_linear_clamp,p));}
+float4 FsrEasuGF(float2 p) {return Prepare(Input.GatherGreen(sampler_linear_clamp,p));}
+float4 FsrEasuBF(float2 p) {return Prepare(Input.GatherBlue(sampler_linear_clamp,p));}
+float4 FsrRcasLoadF(int2 p) {return Input.Load(int3(clamp(p,0,OutputSize-1),0));}
+void FsrRcasInputF(inout float r,inout float g,inout float b) {}
+float3 Decode(float3 v) {return LinearProject != 0 ? v*v : v;}
+[numthreads(8,8,1)]
+void Upsample(uint3 id:SV_DispatchThreadID){
+ if(any(id.xy >= (uint2)OutputSize))return;
+ uint4 a,b,c,d;
+ FsrEasuCon(a,b,c,d,InputSize.x,InputSize.y,InputSize.x,InputSize.y,OutputSize.x,OutputSize.y);
+ float3 rgb;
+ FsrEasuF(rgb,id.xy,a,b,c,d);
+ Output[id.xy]=float4(Finish!=0 ? Decode(rgb):rgb,1);
+}
+[numthreads(8,8,1)]
+void Sharpen(uint3 id:SV_DispatchThreadID){
+ if(any(id.xy >= (uint2)OutputSize))return;
+ uint4 con=uint4(asuint(Strength),0,0,0);
+ float3 rgb;
+ FsrRcasF(rgb.r,rgb.g,rgb.b,id.xy,con);
+ Output[id.xy]=float4(Decode(saturate(rgb)),1);
+}

@@ -1,0 +1,28 @@
+#pragma kernel Single
+#pragma kernel Multi
+#pragma only_renderers d3d11
+Texture2D<float> _RFSingle;
+Texture2DMS<float> _RFMulti;
+RWTexture2D<float> _RFCoarse;
+int2 _RFSize;
+int _RFSamples;
+// One group per cell. Keep the farthest sample, including every uncovered MSAA sample.
+groupshared float depths[64];
+void reduce(uint2 cell,uint lane,float farthest) {
+    depths[lane]=farthest; GroupMemoryBarrierWithGroupSync();
+    for(uint width=32;width!=0;width>>=1){if(lane<width)depths[lane]=max(depths[lane],depths[lane+width]); GroupMemoryBarrierWithGroupSync();}
+    if(lane==0)_RFCoarse[cell]=depths[0];
+}
+[numthreads(8,8,1)]
+void Single(uint3 gid:SV_GroupID,uint3 tid:SV_GroupThreadID,uint lane:SV_GroupIndex) {
+    int2 low=(gid.xy*_RFSize)/128,high=((gid.xy+1)*_RFSize+127)/128;
+    float z=0;for(int y=low.y+tid.y;y<high.y;y+=8)for(int x=low.x+tid.x;x<high.x;x+=8)z=max(z,_RFSingle.Load(int3(x,y,0)));
+    reduce(gid.xy,lane,z);
+}
+[numthreads(8,8,1)]
+void Multi(uint3 gid:SV_GroupID,uint3 tid:SV_GroupThreadID,uint lane:SV_GroupIndex) {
+    int2 low=(gid.xy*_RFSize)/128,high=((gid.xy+1)*_RFSize+127)/128;
+    float z=0;for(int y=low.y+tid.y;y<high.y;y+=8)for(int x=low.x+tid.x;x<high.x;x+=8)
+        for(int s=0;s<_RFSamples;s++)z=max(z,_RFMulti.Load(int2(x,y),s));
+    reduce(gid.xy,lane,z);
+}

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net472</TargetFramework><AssemblyName>RFOpt.AIEquipment</AssemblyName><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup><Compile Include="EquipmentPlugin.cs" /><Compile Include="EquipmentMesh.cs" /><Compile Include="GpuMeshJob.cs" /><Reference Include="UnityEngine"><HintPath>$(RFOptGame)/ravenfield_Data/Managed/UnityEngine.dll</HintPath><Private>false</Private></Reference>
+<Reference Include="UnityEngine.CoreModule"><HintPath>$(RFOptGame)/ravenfield_Data/Managed/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+<Reference Include="Assembly-CSharp"><HintPath>$(RFOptGame)/ravenfield_Data/Managed/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+<Reference Include="BepInEx"><HintPath>$(RFOptGame)/BepInEx/core/BepInEx.dll</HintPath><Private>false</Private></Reference>
+<Reference Include="0Harmony"><HintPath>$(RFOptGame)/BepInEx/core/0Harmony.dll</HintPath><Private>false</Private></Reference></ItemGroup></Project>
