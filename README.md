@@ -1,6 +1,7 @@
 # Vibe Coder‘s Screamer Field
 
 **VCSField** 是为 Windows 版 *Ravenfield* 做的六件套。它改变室内外的受光，给远处 AI 手里的高面数武器选择更轻的模型，让第一人称枪模在转身后更快稳定。画质、武器手感和部分 AI 行为都可以分别调整。
+"它完全由CHATGPT制作，你能看到的唯一人工部分就是现在这段话。""It is entirely made by CHATGPT, and the only artificial part you can see is message."
 
 ## 怎么开始
 
