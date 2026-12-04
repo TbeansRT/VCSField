@@ -1,10 +1,9 @@
 # Vibe Coder‘s Screamer Field
 
-**VCSField** 是为 Windows 版 *Ravenfield* 做的六件套。它改变室内外的受光，给远处 AI 手里的高面数武器选择更轻的模型，让第一人称枪模在转身后更快稳定。画质、武器手感和部分 AI 行为都可以分别调整。
-
+**VCSField** is a series of plugins made by AI and inspired by my accidental inspiration. They are not very useful, just for fun. If you plan to stop me, then give up.
 "它完全由CHATGPT制作，你能看到的唯一人工部分就是现在这段话。""It is entirely made by CHATGPT, and the only artificial part you can see is this message."
 
-## 怎么开始
+## 怎么开始/How the hell you use this?
 
 1. **玩家下载**仓库 Releases 里的 **`VCSField-2.6.11-win-x64.zip`**。需要 Windows x64、Direct3D 11 和 BepInEx 5 x64。本版使用 BepInEx 5.4.23.3 验证。[BepInEx 官方下载](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.3)
 2. 退出游戏，把压缩包里的 `BepInEx` 文件夹和 `rfoptao` 合并到含有 `ravenfield.exe` 的目录。从旧版 RFOpt 升级时先备份原文件，整目录替换超分插件。[安装、升级和卸载](docs/INSTALL.md)
